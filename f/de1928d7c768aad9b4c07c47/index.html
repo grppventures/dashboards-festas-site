@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Dashboard da festa</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --brand: #C94B25; --brand-soft: rgba(201,75,37,0.14);
+  --bg: #0f1115; --surface: #171a21; --surface2: #1e222b; --surface3: #272c37;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+  --text: #eef0f4; --text2: #a3a9b6; --text3: #6c7383;
+  --good: #4ade80; --good-bg: rgba(74,222,128,0.12);
+  --warn: #f5b74e; --warn-bg: rgba(245,183,78,0.12);
+  --bad: #f87171; --bad-bg: rgba(248,113,113,0.12);
+  --muted-bar: rgba(255,255,255,0.18); --sim: #3b82f6;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Manrope', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+.mono { font-family: 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -0.3px; }
+header { background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; backdrop-filter: blur(8px); }
+.hd { max-width: 1280px; margin: 0 auto; padding: 16px 24px 0; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.mark { width: 42px; height: 42px; border-radius: 12px; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; box-shadow: 0 6px 20px var(--brand-soft); }
+.hd-info { flex: 1; min-width: 160px; }
+.hd-title { font-size: 18px; font-weight: 700; letter-spacing: -0.4px; }
+.hd-sub { color: var(--text3); font-size: 12px; margin-top: 2px; }
+.chip { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 99px; background: var(--brand-soft); color: var(--text); border: 1px solid var(--border2); white-space: nowrap; }
+.tabs { max-width: 1280px; margin: 0 auto; padding: 14px 24px 0; display: flex; gap: 22px; overflow-x: auto; }
+.tab-btn { background: none; border: none; color: var(--text3); font: inherit; font-weight: 600; font-size: 14px; padding: 0 0 12px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active { color: var(--text); border-bottom-color: var(--brand); }
+main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+.meta-line { color: var(--text3); font-size: 12px; margin-bottom: 18px; }
+.section-title { font-size: 12px; font-weight: 700; color: var(--text2); margin: 30px 0 12px; display: flex; align-items: center; gap: 8px; }
+.section-title::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--brand); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+.kpi-label { font-size: 12px; color: var(--text2); font-weight: 500; }
+.kpi-value { font-size: 26px; font-weight: 600; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#kpis-resumo { grid-template-columns: repeat(3, 1fr); }
+.kpi-sub { font-size: 12px; color: var(--text3); margin-top: 5px; line-height: 1.4; }
+.kpi.hero { background: linear-gradient(135deg, var(--brand-soft), var(--surface) 60%); border-color: var(--border2); }
+.kpi.small .kpi-value { font-size: 20px; }
+.progress { height: 5px; background: var(--surface3); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+.progress > span { display: block; height: 100%; background: var(--brand); border-radius: 3px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; }
+.grid-sim { display: grid; grid-template-columns: minmax(280px, 1fr) 2fr; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; min-width: 0; }
+.card h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.card .hint { font-size: 12px; color: var(--text3); margin-bottom: 14px; line-height: 1.45; }
+.chart-box { position: relative; height: 280px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text2); margin-bottom: 10px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--text3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 10px; border-bottom: 1px solid var(--border2); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
+td.n, th.n { text-align: right; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tr.total td { font-weight: 700; border-top: 1px solid var(--border2); }
+tr.strong td { font-weight: 700; }
+.minibar { width: 70px; height: 6px; background: var(--surface3); border-radius: 3px; }
+.minibar > span { display: block; height: 100%; background: var(--brand); border-radius: 3px; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+.badge.good { background: var(--good-bg); color: var(--good); } .badge.warn { background: var(--warn-bg); color: var(--warn); } .badge.bad { background: var(--bad-bg); color: var(--bad); }
+.field { margin-bottom: 18px; }
+.field label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); font-weight: 600; margin-bottom: 8px; }
+.field label b { color: var(--text); font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+.field input[type=range] { width: 100%; accent-color: var(--brand); }
+.field .note { font-size: 11px; color: var(--text3); margin-top: 4px; }
+.btn-reset { background: var(--surface2); border: 1px solid var(--border2); color: var(--text2); font: inherit; font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+details.cat { border-bottom: 1px solid var(--border); }
+details.cat:last-child { border-bottom: none; }
+details.cat summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr 120px 70px 80px; gap: 10px; align-items: center; padding: 12px 6px; font-weight: 600; }
+details.cat summary::-webkit-details-marker { display: none; }
+details.cat summary .nm::before { content: '▸'; color: var(--text3); margin-right: 8px; display: inline-block; transition: transform .15s; }
+details.cat[open] summary .nm::before { transform: rotate(90deg); }
+.cat-total { display: grid; grid-template-columns: 1fr 120px 70px 80px; gap: 10px; padding: 14px 6px 4px; font-weight: 700; border-top: 1px solid var(--border2); }
+details.cat .inner { padding: 0 6px 12px 22px; }
+.sim-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text2); user-select: none; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .track { width: 38px; height: 22px; border-radius: 99px; background: var(--surface3); border: 1px solid var(--border2); position: relative; transition: background .15s; }
+.switch .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--text2); transition: transform .15s, background .15s; }
+.switch input:checked + .track { background: var(--sim); border-color: var(--sim); }
+.switch input:checked + .track .knob { transform: translateX(16px); background: #fff; }
+.switch input:focus-visible + .track { outline: 2px solid var(--text2); outline-offset: 2px; }
+.cen-lista { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 13px; margin-top: 4px; }
+.cen-lista dt { color: var(--text2); } .cen-lista dd { text-align: right; font-family: 'JetBrains Mono', monospace; }
+.btn-atualizar { display: inline-flex; align-items: center; gap: 6px; background: var(--surface2); border: 1px solid var(--border2); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
+.btn-atualizar:hover { background: var(--surface3); }
+.btn-atualizar:disabled { opacity: .7; cursor: default; }
+.btn-atualizar.girando .ic { display: inline-block; animation: gira 1s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+.aviso-atualizar { font-size: 12px; color: var(--text2); background: var(--surface); border: 1px solid var(--border2); border-radius: 10px; padding: 9px 12px; margin-bottom: 14px; }
+.tab { display: none; } .tab.active { display: block; }
+.empty { color: var(--text3); font-size: 13px; padding: 20px 0; }
+@media (max-width: 760px) {
+  main { padding: 16px; } .hd, .tabs { padding-left: 16px; padding-right: 16px; }
+  .grid2, .grid-sim { grid-template-columns: 1fr; }
+  #kpis-resumo, .kpis { grid-template-columns: 1fr 1fr; } .kpi { padding: 14px; } .kpi-value { font-size: 19px; }
+  details.cat summary, .cat-total { grid-template-columns: 1fr 100px 56px; } details.cat summary .bar-col, .cat-total .bar-col { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div class="mark" id="mark">•</div>
+    <div class="hd-info"><div class="hd-title" id="titulo">Carregando…</div><div class="hd-sub" id="subtitulo"></div></div>
+    <div class="chip" id="chip" hidden></div>
+    <button class="btn-atualizar" id="btn-atualizar" hidden><span class="ic">↻</span> <span class="tx">Atualizar</span></button>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="resumo">Resumo</button>
+    <button class="tab-btn" data-tab="receita">Receita completa</button>
+    <button class="tab-btn" data-tab="custos">Custos completos</button>
+  </nav>
+</header>
+<main>
+  <div class="aviso-atualizar" id="aviso-atualizar" hidden></div>
+  <div class="meta-line" id="meta"></div>
+
+  <section class="tab active" id="tab-resumo">
+    <div class="kpis" id="kpis-resumo"></div>
+
+    <div class="section-title">Receita x custo</div>
+    <div class="grid-sim">
+      <div class="card">
+        <div class="sim-head"><h3 id="cen-titulo">Cenário atual</h3>
+          <label class="switch"><input type="checkbox" id="sim-on"><span class="track"><span class="knob"></span></span><span class="sw-label">Simular</span></label></div>
+        <div class="hint" id="cen-hint"></div>
+        <div id="cen-atual"></div>
+        <div id="sim-box" hidden>
+          <div class="field"><label>Público final (ingressos) <b id="v-pax"></b></label><input type="range" id="in-pax"><div class="note" id="n-pax"></div></div>
+          <div class="field"><label>Ticket médio dos próximos ingressos <b id="v-tmi"></b></label><input type="range" id="in-tmi" min="50" max="400" step="5"><div class="note" id="n-tmi"></div></div>
+          <div class="field"><label><span id="l-tmb">Ticket médio de bar por pessoa</span> <b id="v-tmb"></b></label><input type="range" id="in-tmb" min="0" max="400" step="5"><div class="note" id="n-tmb"></div></div>
+          <button class="btn-reset" id="reset">Voltar ao cenário atual</button>
+        </div>
+      </div>
+      <div class="card table-wrap">
+        <h3>Orçado x atual<span id="dre-sim-t" hidden> x simulado</span></h3>
+        <div class="hint" id="hint-dre"></div>
+        <div id="t-dre"></div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="card"><h3>Receita, custo e resultado</h3><div class="legend"><span><i style="background:var(--muted-bar)"></i>Orçado</span><span><i style="background:var(--brand)"></i>Atual</span><span id="leg-sim" hidden><i style="background:var(--sim)"></i>Simulado</span></div><div class="chart-box"><canvas id="ch-dre"></canvas></div></div>
+      <div class="card"><h3>Ingressos acumulados</h3><div class="hint" id="curva-hint"></div><div class="chart-box"><canvas id="ch-acum"></canvas></div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-receita">
+    <div class="kpis" id="kpis-receita"></div>
+    <div class="section-title">Cancelamentos e cupons</div>
+    <div class="kpis" id="kpis-canc"></div>
+
+    <div class="section-title">Vendas por dia</div>
+    <div class="card"><h3>Ingressos por dia</h3><div class="hint">Toque ou passe o mouse nas barras para ver ingressos e receita</div><div class="chart-box"><canvas id="ch-dia"></canvas></div></div>
+
+    <div class="section-title">Lotes</div>
+    <div class="grid2">
+      <div class="card"><h3>Ingressos por lote</h3><div class="hint">Só pedidos pagos</div><div class="chart-box"><canvas id="ch-lote"></canvas></div></div>
+      <div class="card table-wrap"><h3>Detalhe por lote</h3><div class="hint">Ticket médio = receita / ingressos do lote</div><div id="t-lote"></div></div>
+    </div>
+
+    <div class="section-title">Meios de pagamento</div>
+    <div class="grid2">
+      <div class="card"><h3>Participação na receita</h3><div class="hint">% da receita paga por meio de pagamento</div><div class="chart-box" style="height:240px"><canvas id="ch-pag"></canvas></div></div>
+      <div class="card table-wrap"><h3>Detalhe por meio de pagamento</h3><div class="hint">Ticket médio = receita / ingressos</div><div id="t-pagamento"></div></div>
+    </div>
+
+    <div class="section-title">Setor e canal</div>
+    <div class="grid2">
+      <div class="card table-wrap"><h3>Por setor</h3><div id="t-setor"></div></div>
+      <div class="card table-wrap"><h3>Por canal</h3><div id="t-canal"></div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-custos">
+    <div class="kpis" id="kpis-custos"></div>
+    <div class="section-title">Divisão do custo</div>
+    <div class="grid2">
+      <div class="card"><h3>% do custo total por categoria</h3><div class="hint">Toque ou passe o mouse para ver o valor</div><div class="chart-box" style="height:320px"><canvas id="ch-cat"></canvas></div></div>
+      <div class="card table-wrap"><h3>Maiores itens</h3><div class="hint">Os 8 itens com maior peso no custo total</div><div id="t-top"></div></div>
+    </div>
+    <div class="section-title">Todos os custos</div>
+    <div class="card"><div class="hint">Toque numa categoria para abrir os itens</div><div id="t-cats"></div></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = (v, d = 0) => v == null || !isFinite(v) ? '—' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: d, minimumFractionDigits: d });
+const num = v => v == null || !isFinite(v) ? '—' : Math.round(v).toLocaleString('pt-BR');
+const pct = v => v == null || !isFinite(v) ? '—' : (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+const dataBR = s => s ? new Date(s + (s.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('pt-BR') : '—';
+const sinal = v => `<span class="${v >= 0 ? 'pos' : 'neg'}">${brl(v)}</span>`;
+
+document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab-btn').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + b.dataset.tab));
+  window.scrollTo({ top: 0 });
+});
+
+function kpi(label, value, sub = '', opts = {}) {
+  const bar = opts.progress == null ? '' : `<div class="progress"><span style="width:${Math.min(100, Math.max(0, opts.progress * 100))}%"></span></div>`;
+  return `<div class="kpi ${opts.cls || ''}"><div class="kpi-label">${label}</div><div class="kpi-value mono" ${opts.id ? `id="${opts.id}"` : ''}>${value}</div><div class="kpi-sub" ${opts.subId ? `id="${opts.subId}"` : ''}>${sub}</div>${bar}</div>`;
+}
+function tabela(linhas, colunas, vazio) {
+  if (!linhas || !linhas.length) return `<div class="empty">${vazio || 'Sem dados.'}</div>`;
+  return `<table><thead><tr>${colunas.map(c => `<th class="${c.n ? 'n' : ''}">${c.t}</th>`).join('')}</tr></thead><tbody>` +
+    linhas.map(l => `<tr class="${l._cls || ''}">${colunas.map(c => `<td class="${c.n ? 'n' : ''}">${c.f(l)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+}
+
+let BRAND = '#C94B25';
+function setupCharts() {
+  Chart.defaults.color = '#6c7383';
+  Chart.defaults.locale = 'pt-BR';
+  Chart.defaults.font.family = "'Manrope', system-ui, sans-serif";
+  Chart.defaults.plugins.legend.display = false;
+  Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: '#272c37', titleColor: '#eef0f4', bodyColor: '#eef0f4', padding: 10, cornerRadius: 8 });
+  Chart.defaults.interaction = { mode: 'index', intersect: false };
+}
+const eixos = () => ({ x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 16 } }, y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, border: { display: false } } });
+const eixosH = () => ({ x: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, border: { display: false } }, y: { grid: { display: false } } });
+
+function render(d) {
+  const f = d.festa, t = d.totais, C = d.custos, P = C ? C.premissas : {};
+  BRAND = f.cor;
+  document.documentElement.style.setProperty('--brand', f.cor);
+  const r = parseInt(f.cor.slice(1, 3), 16), g = parseInt(f.cor.slice(3, 5), 16), b = parseInt(f.cor.slice(5, 7), 16);
+  document.documentElement.style.setProperty('--brand-soft', `rgba(${r},${g},${b},0.16)`);
+  document.title = `${f.nome} — Dashboard`;
+  $('titulo').textContent = f.nome;
+  $('mark').textContent = f.nome.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase();
+  $('subtitulo').textContent = f.subtitulo || (f.data_evento ? 'Evento em ' + dataBR(f.data_evento) : '');
+  const hoje = new Date(); hoje.setHours(12, 0, 0, 0);
+  const dias = f.data_evento ? Math.ceil((new Date(f.data_evento + 'T12:00:00') - hoje) / 864e5) : null;
+  if (dias != null) { $('chip').hidden = false; $('chip').textContent = dias > 1 ? `faltam ${dias} dias` : dias === 1 ? 'é amanhã' : dias === 0 ? 'é hoje' : 'evento realizado'; }
+  $('meta').textContent = `Atualizado em ${new Date(d.atualizado_em).toLocaleString('pt-BR')} · receita de ingressos considera só pedidos pagos`;
+  setupCharts();
+
+  const v = d.vendas_por_dia, labels = v.map(x => dataBR(x.data).slice(0, 5));
+  const u14 = v.slice(-14), u7 = v.slice(-7);
+  const ritmo14 = u14.length ? u14.reduce((s, x) => s + x.ingressos, 0) / u14.length : 0;
+  const ritmo7 = u7.length ? u7.reduce((s, x) => s + x.ingressos, 0) / u7.length : 0;
+  const diasRest = Math.max(0, dias || 0);
+  const ultLote = d.por_lote.filter(l => l.ingressos > 0).at(-1);
+  const tmProx = ultLote ? ultLote.receita / ultLote.ingressos : t.ticket_medio;
+
+  // ---------- RESUMO ----------
+  const custoTotal = C ? C.total : null;
+  const orc = C ? { pax: P.pax_projetada, rIng: P.receita_ingressos_orcada, rBar: P.receita_bar_orcada, rTot: P.receita_total_orcada, custo: custoTotal, res: P.resultado_orcado } : null;
+  const openBar = !!f.open_bar;
+  // Custo = "Custos Totais" da planilha (valor fixo), em todos os cenários.
+  // Bar pago: receita de bar = pessoas × ticket médio de bar. Open bar: não há receita de bar.
+  const tmbBase = openBar ? 0 : (P.tm_bar ?? 0);
+
+  // Cenário com as premissas dadas: ingressos já vendidos entram pelo valor real
+  function cenario(pax, tmi, tmb) {
+    const rIng = t.receita_bruta + Math.max(0, pax - t.ingressos) * tmi;
+    const rBar = openBar ? 0 : pax * tmb, rTot = rIng + rBar;
+    const custo = custoTotal;
+    const res = custo != null ? rTot - custo : null;
+    let be = null;
+    if (custo != null) {
+      const barPP = openBar ? 0 : tmb;
+      const falta = custo - (t.receita_bruta + t.ingressos * barPP);
+      const porPessoa = tmi + barPP;
+      be = falta <= 0 ? t.ingressos : porPessoa > 0 ? t.ingressos + falta / porPessoa : Infinity;
+    }
+    return { pax, rIng, rBar, rTot, custo, res, be, margem: res != null && rTot ? res / rTot : null };
+  }
+  const atual = cenario(t.ingressos, t.ticket_medio, tmbBase);
+
+  $('kpis-resumo').innerHTML = [
+    kpi('Receita de ingressos', brl(t.receita_bruta), orc?.rIng ? `${pct(t.receita_bruta / orc.rIng)} do orçado (${brl(orc.rIng)})` : `${num(t.pedidos_pagos)} pedidos pagos`, { progress: orc?.rIng ? t.receita_bruta / orc.rIng : null }),
+    kpi('Ingressos vendidos', num(t.ingressos), orc?.pax ? `${pct(t.ingressos / orc.pax)} do público orçado (${num(orc.pax)})` : '', { progress: orc?.pax ? t.ingressos / orc.pax : null }),
+    kpi('Ticket médio', brl(t.ticket_medio, 2), P.tm_ingresso ? `Orçado: ${brl(P.tm_ingresso)}` : ''),
+    kpi('Custo total', C ? brl(custoTotal, 2) : '—', C ? 'Custos Totais da planilha de custos' : 'Sem planilha de custos'),
+    kpi('Resultado atual', atual.res != null ? sinal(atual.res) : '—', atual.res != null ? `Margem ${pct(atual.margem)} com ${num(t.ingressos)} pessoas` : '', { cls: 'hero' }),
+    kpi('Break-even', atual.be == null ? '—' : isFinite(atual.be) ? num(Math.ceil(atual.be)) + ' pessoas' : 'não fecha', atual.be == null ? '' : !isFinite(atual.be) ? 'O ticket médio não cobre o custo por pessoa' : t.ingressos >= atual.be ? '<span class="badge good">já atingido</span>' : `Faltam ${num(Math.ceil(atual.be) - t.ingressos)} ingressos no ticket médio atual`),
+  ].join('');
+
+  $('cen-hint').textContent = 'Como o evento fecharia hoje, só com o público que já comprou.';
+  $('cen-atual').innerHTML = `<dl class="cen-lista">
+    <dt>Público (ingressos vendidos)</dt><dd>${num(t.ingressos)}</dd>
+    <dt>Ticket médio de ingresso</dt><dd>${brl(t.ticket_medio, 2)}</dd>
+    <dt>Receita de ingressos (real)</dt><dd>${brl(t.receita_bruta)}</dd>
+    ${openBar
+      ? `<dt>Bar</dt><dd>open bar</dd></dl>
+         <div class="note" style="font-size:11px;color:var(--text3);margin-top:10px">Open bar: não há receita de bar. O custo é o total da planilha de custos. Ligue "Simular" para testar outros cenários.</div>`
+      : `<dt>Ticket médio de bar (premissa)</dt><dd>${brl(tmbBase)}</dd><dt>Receita de bar estimada</dt><dd>${brl(atual.rBar)}</dd></dl>
+         <div class="note" style="font-size:11px;color:var(--text3);margin-top:10px">O bar só acontece no dia; a receita de bar usa a premissa da planilha de custos. Ligue "Simular" para testar outros cenários.</div>`}`;
+
+  Object.assign($('in-pax'), { min: t.ingressos, max: Math.ceil(Math.max(P.pax_projetada || 0, t.ingressos) * 1.5 / 10) * 10, step: 1 });
+  $('n-pax').textContent = `Vendidos hoje: ${num(t.ingressos)}.` + (P.pax_projetada ? ` Orçado: ${num(P.pax_projetada)}.` : '') + ` No ritmo de ${num(ritmo14)}/dia (14 dias), chegaria a ~${num(t.ingressos + ritmo14 * diasRest)}.`;
+  $('n-tmi').textContent = `Atual: ${brl(t.ticket_medio, 2)}` + (ultLote ? ` · ${ultLote.nome}: ${brl(tmProx, 2)}` : '') + (P.tm_ingresso ? ` · orçado: ${brl(P.tm_ingresso)}` : '');
+  if (openBar) {
+    $('in-tmb').closest('.field').hidden = true;
+  } else {
+    $('n-tmb').textContent = P.tm_bar != null ? `Premissa da planilha de custos: ${brl(P.tm_bar)}.` : 'Sem premissa de bar na planilha.';
+  }
+
+  let chDre = null;
+  function atualizar() {
+    const on = $('sim-on').checked;
+    $('sim-box').hidden = !on; $('cen-atual').hidden = on;
+    $('dre-sim-t').hidden = !on; $('leg-sim').hidden = !on;
+    $('cen-titulo').textContent = on ? 'Simulação' : 'Cenário atual';
+    $('cen-hint').textContent = on ? 'Mexa nas premissas. Os ingressos já vendidos entram pelo valor real.' : 'Como o evento fecharia hoje, só com o público que já comprou.';
+    const pax = +$('in-pax').value, tmi = +$('in-tmi').value, tmb = +$('in-tmb').value;
+    $('v-pax').textContent = num(pax); $('v-tmi').textContent = brl(tmi); $('v-tmb').textContent = brl(tmb);
+    const sim = on ? cenario(pax, tmi, tmb) : null;
+    const linhas = [
+      { nome: 'Público (pessoas)', k: 'pax', fmt: num },
+      { nome: 'Receita de ingressos', k: 'rIng' },
+      { nome: 'Receita de bar', k: 'rBar' },
+      { nome: 'Receita total', k: 'rTot', _cls: 'strong' },
+      { nome: 'Custos', k: 'custo' },
+      { nome: 'Resultado', k: 'res', _cls: 'total', res: true },
+      { nome: 'Margem', k: 'margem', fmt: pct },
+    ].map(l => ({ ...l, o: orc ? (l.k === 'margem' ? orc.res / orc.rTot : orc[l.k]) : null, a: atual[l.k], s: sim ? sim[l.k] : null }));
+    const val = (l, x) => x == null ? '—' : l.res ? sinal(x) : (l.fmt || brl)(x);
+    const cols = [{ t: '', f: l => l.nome }, { t: 'Orçado', n: 1, f: l => val({ ...l, res: false }, l.o) }, { t: 'Atual', n: 1, f: l => val(l, l.a) }];
+    if (on) cols.push({ t: 'Simulado', n: 1, f: l => val(l, l.s) });
+    $('t-dre').innerHTML = tabela(linhas, cols);
+    $('hint-dre').textContent = !C ? 'Sem planilha de custos para esta festa.'
+      : `Custos = Custos Totais da planilha (${brl(custoTotal, 2)}), iguais em todos os cenários.` + (openBar ? ' Open bar: sem receita de bar.' : '') + ' Orçado vem da planilha de custos.';
+    const ks = [['Receita total', 'rTot'], ['Custos', 'custo'], ['Resultado', 'res']];
+    const sets = [
+      { label: 'Orçado', data: ks.map(([, k]) => orc ? orc[k] : null), backgroundColor: 'rgba(255,255,255,0.18)' },
+      { label: 'Atual', data: ks.map(([, k]) => atual[k]), backgroundColor: BRAND },
+    ];
+    if (on) sets.push({ label: 'Simulado', data: ks.map(([, k]) => sim[k]), backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--sim').trim() });
+    sets.forEach(x => Object.assign(x, { borderRadius: 4, barPercentage: 0.75, categoryPercentage: 0.7 }));
+    if (chDre) chDre.destroy();
+    chDre = new Chart($('ch-dre'), { type: 'bar', data: { labels: ks.map(([n]) => n), datasets: sets },
+      options: { animation: false, maintainAspectRatio: false, scales: eixos(), plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${brl(c.raw)}` } } } } });
+  }
+  function resetar() { $('in-pax').value = t.ingressos; $('in-tmi').value = Math.round(t.ticket_medio / 5) * 5; $('in-tmb').value = tmbBase; atualizar(); }
+  ['in-pax', 'in-tmi', 'in-tmb'].forEach(id => $(id).addEventListener('input', atualizar));
+  $('sim-on').addEventListener('change', () => { if ($('sim-on').checked) resetar(); else atualizar(); });
+  $('reset').onclick = resetar;
+  resetar();
+
+  $('curva-hint').textContent = v.length ? `De ${dataBR(v[0].data)} a ${dataBR(v.at(-1).data)}` : '';
+  new Chart($('ch-acum'), { type: 'line', data: { labels, datasets: [{ data: v.map(x => x.acum_ingressos), borderColor: BRAND, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.2 }] },
+    options: { maintainAspectRatio: false, scales: eixos(), plugins: { tooltip: { callbacks: { label: c => `${num(c.raw)} ingressos · ${brl(v[c.dataIndex].acum_receita)}` } } } } });
+
+  // ---------- RECEITA ----------
+  $('kpis-receita').innerHTML = [
+    kpi('Receita bruta de ingressos', brl(t.receita_bruta), `${num(t.pedidos_pagos)} pedidos pagos`),
+    kpi('Ingressos vendidos', num(t.ingressos), `Ritmo: ${num(ritmo7)}/dia (7 dias) · ${num(ritmo14)}/dia (14 dias)`),
+    kpi('Ticket médio', brl(t.ticket_medio, 2), P.tm_ingresso ? `Orçado: ${brl(P.tm_ingresso)}` : 'Receita / ingressos'),
+    kpi('Dias até o evento', dias == null ? '—' : num(diasRest), f.data_evento ? dataBR(f.data_evento) : ''),
+  ].join('');
+  const tentativas = t.pedidos_pagos + d.reembolsos.pedidos + d.recusados.pedidos;
+  $('kpis-canc').innerHTML = [
+    kpi('Reembolsos', num(d.reembolsos.pedidos), `${num(d.reembolsos.ingressos)} ingressos · ${brl(d.reembolsos.valor)}`, { cls: 'small' }),
+    kpi('Recusados', num(d.recusados.pedidos), `${pct(d.recusados.pedidos / tentativas)} das tentativas de compra · ${brl(d.recusados.valor)}`, { cls: 'small' }),
+    kpi('Pedidos com cupom', num(d.cupons.pedidos_com_cupom), `${num(d.cupons.ingressos_com_cupom)} ingressos`, { cls: 'small' }),
+  ].join('');
+  new Chart($('ch-dia'), { type: 'bar', data: { labels, datasets: [{ data: v.map(x => x.ingressos), backgroundColor: BRAND, borderRadius: 4, barPercentage: 0.8 }] },
+    options: { maintainAspectRatio: false, scales: eixos(), plugins: { tooltip: { callbacks: { label: c => `${num(c.raw)} ingressos · ${brl(v[c.dataIndex].receita)}` } } } } });
+  const L = d.por_lote;
+  if (L.length) new Chart($('ch-lote'), { type: 'bar', data: { labels: L.map(l => l.nome), datasets: [{ data: L.map(l => l.ingressos), backgroundColor: BRAND, borderRadius: 4, barPercentage: 0.6 }] },
+    options: { maintainAspectRatio: false, scales: eixos(), plugins: { tooltip: { callbacks: { label: c => `${num(c.raw)} ingressos · ${brl(L[c.dataIndex].receita)}` } } } } });
+  else $('ch-lote').parentElement.innerHTML = '<div class="empty">Sem coluna de lote no arquivo.</div>';
+  $('t-lote').innerHTML = tabela(L.length ? [...L, { nome: 'Total', ingressos: t.ingressos, receita: t.receita_bruta, _cls: 'total' }] : [], [
+    { t: 'Lote', f: l => esc(l.nome) }, { t: 'Ingressos', n: 1, f: l => num(l.ingressos) },
+    { t: '% ingr.', n: 1, f: l => pct(l.ingressos / t.ingressos) }, { t: 'Ticket médio', n: 1, f: l => brl(l.receita / l.ingressos, 2) },
+    { t: 'Receita', n: 1, f: l => brl(l.receita) }]);
+  const Pg = d.por_pagamento;
+  if (Pg.length) new Chart($('ch-pag'), { type: 'bar', data: { labels: Pg.map(p => p.nome), datasets: [{ data: Pg.map(p => +(p.pct_receita * 100).toFixed(1)), backgroundColor: BRAND, borderRadius: 4, barPercentage: 0.7 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, scales: { ...eixosH(), x: { ...eixosH().x, ticks: { callback: v => v + '%' } } },
+      plugins: { tooltip: { callbacks: { label: c => `${pct(Pg[c.dataIndex].pct_receita)} · ${brl(Pg[c.dataIndex].receita)} · ${num(Pg[c.dataIndex].ingressos)} ingressos` } } } } });
+  else $('ch-pag').parentElement.innerHTML = '<div class="empty">Sem coluna de pagamento no arquivo.</div>';
+  $('t-pagamento').innerHTML = tabela(Pg, [
+    { t: 'Meio', f: l => esc(l.nome) }, { t: 'Ingressos', n: 1, f: l => num(l.ingressos) },
+    { t: 'Ticket médio', n: 1, f: l => brl(l.receita / l.ingressos, 2) },
+    { t: 'Receita', n: 1, f: l => brl(l.receita) }, { t: '% receita', n: 1, f: l => pct(l.pct_receita) }], 'Sem coluna de pagamento no arquivo.');
+  const padrao = [
+    { t: 'Nome', f: l => esc(l.nome) }, { t: 'Ingressos', n: 1, f: l => num(l.ingressos) },
+    { t: '% ingr.', n: 1, f: l => pct(l.ingressos / t.ingressos) }, { t: 'Receita', n: 1, f: l => brl(l.receita) }];
+  $('t-setor').innerHTML = tabela(d.por_setor, padrao, 'Sem coluna de setor no arquivo.');
+  $('t-canal').innerHTML = tabela(d.por_canal, padrao, 'Sem coluna de canal no arquivo.');
+
+  // ---------- CUSTOS ----------
+  if (!C) { $('tab-custos').innerHTML = '<div class="empty">Ainda não há planilha de custos para esta festa.</div>'; return; }
+  const cats = [...C.categorias].sort((a, b) => b.total - a.total);
+  const itens = C.categorias.flatMap(c => c.itens.map(i => ({ ...i, cat: c.nome }))).sort((a, b) => b.total - a.total);
+  $('kpis-custos').innerHTML = [
+    kpi('Custo total orçado', brl(custoTotal), `${C.categorias.length} categorias · ${itens.length} itens`),
+    kpi('Maior categoria', esc(cats[0].nome), `${brl(cats[0].total)} · ${pct(cats[0].pct)} do total`),
+    kpi('Custo por pessoa', brl(custoTotal / (P.pax_projetada || t.ingressos)), P.pax_projetada ? `Sobre o público orçado de ${num(P.pax_projetada)}` : ''),
+    kpi('Custo por ingresso vendido hoje', brl(custoTotal / t.ingressos), `Com ${num(t.ingressos)} ingressos vendidos`),
+  ].join('');
+  new Chart($('ch-cat'), { type: 'bar', data: { labels: cats.map(c => c.nome), datasets: [{ data: cats.map(c => +(c.pct * 100).toFixed(1)), backgroundColor: BRAND, borderRadius: 4, barPercentage: 0.75 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, scales: { ...eixosH(), x: { ...eixosH().x, ticks: { callback: v => v + '%' } } },
+      plugins: { tooltip: { callbacks: { label: c => `${pct(cats[c.dataIndex].pct)} · ${brl(cats[c.dataIndex].total)}` } } } } });
+  $('t-top').innerHTML = tabela(itens.slice(0, 8), [
+    { t: 'Item', f: i => esc(i.nome) }, { t: 'Categoria', f: i => esc(i.cat) },
+    { t: 'Valor', n: 1, f: i => brl(i.total) }, { t: '% total', n: 1, f: i => pct(i.pct) }]);
+  $('t-cats').innerHTML = cats.map(c => `
+    <details class="cat">
+      <summary><span class="nm">${esc(c.nome)}</span><span class="mono" style="text-align:right">${brl(c.total)}</span><span class="mono" style="text-align:right;color:var(--text2)">${pct(c.pct)}</span><span class="bar-col"><div class="minibar"><span style="width:${(c.pct / cats[0].pct * 100).toFixed(1)}%"></span></div></span></summary>
+      <div class="inner table-wrap">${tabela([...c.itens].sort((a, b) => b.total - a.total), [
+        { t: 'Item', f: i => esc(i.nome) + '' },
+        { t: 'Qtd.', n: 1, f: i => i.quantidade == null ? '—' : i.quantidade < 1 && i.quantidade > 0 ? pct(i.quantidade) : num(i.quantidade) },
+        { t: 'Unitário', n: 1, f: i => brl(i.valor_unitario, i.valor_unitario % 1 ? 2 : 0) },
+        { t: 'Total', n: 1, f: i => brl(i.total, i.total % 1 ? 2 : 0) },
+        { t: '% total', n: 1, f: i => pct(i.pct) }])}</div>
+    </details>`).join('') +
+    `<div class="cat-total"><span>Custos totais</span><span class="mono" style="text-align:right">${brl(custoTotal, 2)}</span><span class="mono" style="text-align:right">100%</span><span class="bar-col"></span></div>`;
+}
+
+// Os dados ficam cifrados (AES-GCM). A chave vem no final do link, depois do "#", e nunca é enviada ao servidor.
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+async function carregar() {
+  const chave = location.hash.slice(1);
+  if (!chave) throw new Error('sem-chave');
+  const env = await (await fetch('data.enc?t=' + Date.now(), { cache: 'no-store' })).json();
+  const k = await crypto.subtle.importKey('raw', b64u(chave), 'AES-GCM', false, ['decrypt']);
+  const claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(env.iv) }, k, b64u(env.ct));
+  return JSON.parse(new TextDecoder().decode(claro));
+}
+// ---------- Botão Atualizar ----------
+// Pede ao serviço de atualização (Google Apps Script da GRPP) que rode a publicação no GitHub.
+// O serviço guarda o token; a página só manda o pedido. Depois, a página espera os dados novos e recarrega.
+const URL_ATUALIZAR = 'https://script.google.com/macros/s/AKfycbz6F9HR2_JZOmWVc2sx__jmp9RsLogEMQs5-8gnef5OcN2i9fyx_38ePKWSAff6XhGU0Q/exec';
+let ATUALIZADO_EM = null;
+function avisoAtualizar(txt) { const a = $('aviso-atualizar'); a.hidden = !txt; a.textContent = txt || ''; }
+async function esperarDadosNovos(antes) {
+  const fim = Date.now() + 6 * 60 * 1000;
+  while (Date.now() < fim) {
+    await new Promise(r => setTimeout(r, 20000));
+    try {
+      const d = await carregar();
+      if (d.atualizado_em !== antes) return true;
+    } catch (e) { /* tenta de novo */ }
+  }
+  return false;
+}
+async function pedirAtualizacao() {
+  const b = $('btn-atualizar');
+  b.disabled = true; b.classList.add('girando'); b.querySelector('.tx').textContent = 'Atualizando…';
+  avisoAtualizar('Buscando os números mais recentes na Ingresse e na planilha de custos. Leva cerca de 2 minutos; pode deixar esta página aberta.');
+  try {
+    const r = await (await fetch(URL_ATUALIZAR, { method: 'POST', body: 'atualizar', headers: { 'Content-Type': 'text/plain;charset=utf-8' } })).json();
+    if (!r.ok) throw new Error(r.msg || 'erro');
+    const novo = await esperarDadosNovos(ATUALIZADO_EM);
+    if (novo) { location.reload(); return; }
+    avisoAtualizar('A atualização está demorando mais que o normal. Recarregue a página em alguns minutos.');
+  } catch (e) {
+    console.error(e);
+    avisoAtualizar('Não foi possível pedir a atualização agora. Tente de novo em alguns minutos.');
+  }
+  b.disabled = false; b.classList.remove('girando'); b.querySelector('.tx').textContent = 'Atualizar';
+}
+if (URL_ATUALIZAR.startsWith('https://script.google.com/')) {
+  $('btn-atualizar').hidden = false;
+  $('btn-atualizar').onclick = pedirAtualizacao;
+}
+
+carregar().then(d => { ATUALIZADO_EM = d.atualizado_em; return d; }).then(render).catch(e => {
+  console.error(e);
+  $('titulo').textContent = 'Link incompleto ou inválido';
+  $('meta').textContent = 'Abra o dashboard pelo link completo que você recebeu.';
+  document.querySelector('nav.tabs').hidden = true;
+  document.querySelectorAll('.tab').forEach(t => t.remove());
+});
+</script>
+</body>
+</html>
